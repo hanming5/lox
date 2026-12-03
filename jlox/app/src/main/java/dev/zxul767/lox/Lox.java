@@ -98,12 +98,6 @@ public class Lox {
           continue;
         }
 
-        // FIXME: implement the "optional semicolon" feature properly;
-        // this is a brittle kludge to make working with the REPL a little
-        // less annoying in the meantime...
-        if (!line.endsWith(";") && !line.endsWith("}")) {
-          line += ";";
-        }
         run(line, /* in_repl_mode: */ true);
         System.out.println();
 

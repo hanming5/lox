@@ -38,6 +38,10 @@ public class Scanner {
   private int current = 0;
   // `line` starts at 1 (and not 0) to be user friendly
   private int line = 1;
+  // set when a newline (or a multi-line comment spanning several lines) is
+  // found after the last token; see "optional semicolon" in
+  // `clox/src/features_design.md`
+  private boolean afterNewline = false;
 
   public Scanner(String sourceCode) {
     this.sourceCode = sourceCode;
@@ -126,6 +130,7 @@ public class Scanner {
 
       case '\n':
         line++;
+        afterNewline = true;
         break;
 
       case '"':
@@ -169,7 +174,12 @@ public class Scanner {
         advance(2);
       } else {
         char c = advance();
-        if (c == '\n') line++;
+        if (c == '\n') {
+          line++;
+          // a multi-line comment that actually spans several lines acts as a
+          // newline (i.e., an implicit statement delimiter)
+          afterNewline = true;
+        }
       }
       if (openComments == 0) break;
     }
@@ -275,6 +285,7 @@ public class Scanner {
 
   private void addToken(TokenType type, Object value) {
     String text = sourceCode.substring(start, current);
-    tokens.add(new Token(type, text, value, line));
+    tokens.add(new Token(type, text, value, line, afterNewline));
+    afterNewline = false;
   }
 }

@@ -148,26 +148,26 @@ public class Parser {
     return new Stmt.If(condition, thenBranch, elseBranch);
   }
 
-  // returnStatement -> "return" expression? ";"
+  // returnStatement -> "return" expression? ";"?
   private Stmt returnStatement() {
     Token keyword = previous();
     Expr value = null;
-    if (!check(SEMICOLON)) {
+    if (!check(SEMICOLON) && !hasImplicitSemicolon()) {
       value = expression();
     }
-    consume(SEMICOLON, "Expected ';' after return value.");
+    optionalSemicolon("Expected ';' after return value.");
 
     return new Stmt.Return(keyword, value);
   }
 
-  // varDeclaration -> "var" IDENTIFIER ("=" expression)? ";"
+  // varDeclaration -> "var" IDENTIFIER ("=" expression)? ";"?
   private Stmt varDeclaration() {
     Token name = consume(IDENTIFIER, "expect variable name.");
     Expr initializer = null;
     if (match(EQUAL)) {
       initializer = expression();
     }
-    consume(SEMICOLON, "Expected ';' after variable declaration.");
+    optionalSemicolon("Expected ';' after variable declaration.");
     return new Stmt.Var(name, initializer);
   }
 
@@ -181,10 +181,10 @@ public class Parser {
     return new Stmt.While(condition, body);
   }
 
-  // expressionStatement -> expression ";"
+  // expressionStatement -> expression ";"?
   private Stmt expressionStatement() {
     Expr value = expression();
-    consume(SEMICOLON, "Expected ';' after expression.");
+    optionalSemicolon("Expected ';' after expression.");
     return new Stmt.Expression(value);
   }
 
@@ -441,6 +441,19 @@ public class Parser {
       }
     }
     return false;
+  }
+
+  // a statement may omit its terminating semicolon when it's the last thing
+  // on its line (or the last one in a block or in the program).
+  //
+  // see "optional semicolon" in `clox/src/features_design.md` for details
+  private void optionalSemicolon(String message) {
+    if (match(SEMICOLON) || hasImplicitSemicolon()) return;
+    throw error(peek(), message);
+  }
+
+  private boolean hasImplicitSemicolon() {
+    return peek().afterNewline || check(RIGHT_BRACE) || isAtEnd();
   }
 
   private Token consume(TokenType type, String message) {
