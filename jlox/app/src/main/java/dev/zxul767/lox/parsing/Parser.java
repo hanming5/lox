@@ -5,7 +5,6 @@ import static dev.zxul767.lox.parsing.TokenType.*;
 import dev.zxul767.lox.Errors;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -16,7 +15,9 @@ public class Parser {
   // indexes the token currently being looked at
   private int current = 0;
 
-  public Parser(List<Token> tokens) { this.tokens = tokens; }
+  public Parser(List<Token> tokens) {
+    this.tokens = tokens;
+  }
 
   public List<Stmt> parse() {
     List<Stmt> statements = new ArrayList<>();
@@ -30,19 +31,18 @@ public class Parser {
   }
 
   // expression -> assignment
-  private Expr expression() { return assignment(); }
+  private Expr expression() {
+    return assignment();
+  }
 
   // declaration -> varDeclaration
   //              | functionDeclaration
   //              | statement
   private Stmt declaration() {
     try {
-      if (match(CLASS))
-        return classDeclaration();
-      if (match(FUN))
-        return functionDeclaration("function");
-      if (match(VAR))
-        return varDeclaration();
+      if (match(CLASS)) return classDeclaration();
+      if (match(FUN)) return functionDeclaration("function");
+      if (match(VAR)) return varDeclaration();
       return statement();
     } catch (ParseError error) {
       synchronize();
@@ -75,20 +75,15 @@ public class Parser {
   //            | ifStatement
   //            | block
   private Stmt statement() {
-    if (match(FOR))
-      return forStatement();
+    if (match(FOR)) return forStatement();
 
-    if (match(IF))
-      return ifStatement();
+    if (match(IF)) return ifStatement();
 
-    if (match(RETURN))
-      return returnStatement();
+    if (match(RETURN)) return returnStatement();
 
-    if (match(WHILE))
-      return whileStatement();
+    if (match(WHILE)) return whileStatement();
 
-    if (match(LEFT_BRACE))
-      return new Stmt.Block(block());
+    if (match(LEFT_BRACE)) return new Stmt.Block(block());
 
     return expressionStatement();
   }
@@ -124,8 +119,7 @@ public class Parser {
     //
     Stmt body = statement();
     if (increment != null) {
-      body =
-          new Stmt.Block(Arrays.asList(body, new Stmt.Expression(increment)));
+      body = new Stmt.Block(Arrays.asList(body, new Stmt.Expression(increment)));
     }
     if (condition == null) {
       condition = new Expr.Literal(true);
@@ -240,11 +234,11 @@ public class Parser {
       Expr value = assignment();
 
       if (expr instanceof Expr.Variable) {
-        Token name = ((Expr.Variable)expr).name;
+        Token name = ((Expr.Variable) expr).name;
         return new Expr.Assign(name, value);
 
       } else if (expr instanceof Expr.Get) {
-        Expr.Get get = (Expr.Get)expr;
+        Expr.Get get = (Expr.Get) expr;
         return new Expr.Set(get.object, get.name, value);
       }
       error(equals, "Invalid assignment target.");
@@ -290,11 +284,15 @@ public class Parser {
 
   // term -> term ( "-" | "+" ) factor
   //       | factor
-  private Expr term() { return binary(() -> factor(), MINUS, PLUS); }
+  private Expr term() {
+    return binary(() -> factor(), MINUS, PLUS);
+  }
 
   // factor -> factor ( "/" | "*" ) unary
   //         | unary
-  private Expr factor() { return binary(() -> unary(), SLASH, STAR); }
+  private Expr factor() {
+    return binary(() -> unary(), SLASH, STAR);
+  }
 
   // unary -> ( "!" | "-" ) unary
   //        | call
@@ -342,8 +340,7 @@ public class Parser {
     List<Expr> args = new ArrayList<>();
     Expr index = expression();
     args.add(index);
-    Token right_bracket =
-        consume(RIGHT_BRACKET, "Expected closing ']' on index access.");
+    Token right_bracket = consume(RIGHT_BRACKET, "Expected closing ']' on index access.");
 
     // we have an assignment
     // we need to desugar to `indexable[index] = expr` down to
@@ -416,10 +413,7 @@ public class Parser {
       // debugging; that will require keep source maps in the tokens, though.
       consume(
           RIGHT_PAREN,
-          String.format(
-              "Expected ')' after expression: %s", new AstPrinter().print(expr)
-          )
-      );
+          String.format("Expected ')' after expression: %s", new AstPrinter().print(expr)));
       return new Expr.Grouping(expr);
     }
     throw error(peek(), "Unexpected token in primary expression!");
@@ -450,28 +444,31 @@ public class Parser {
   }
 
   private Token consume(TokenType type, String message) {
-    if (check(type))
-      return advance();
+    if (check(type)) return advance();
     throw error(peek(), message);
   }
 
   private boolean check(TokenType expectedType) {
-    if (isAtEnd())
-      return false;
+    if (isAtEnd()) return false;
     return peek().type == expectedType;
   }
 
   private Token advance() {
-    if (!isAtEnd())
-      current++;
+    if (!isAtEnd()) current++;
     return previous();
   }
 
-  private boolean isAtEnd() { return peek().type == EOF; }
+  private boolean isAtEnd() {
+    return peek().type == EOF;
+  }
 
-  private Token peek() { return tokens.get(current); }
+  private Token peek() {
+    return tokens.get(current);
+  }
 
-  private Token previous() { return tokens.get(current - 1); }
+  private Token previous() {
+    return tokens.get(current - 1);
+  }
 
   private ParseError error(Token token, String message) {
     Errors.error(token, message);
@@ -493,17 +490,16 @@ public class Parser {
     advance();
 
     while (!isAtEnd()) {
-      if (previous().type == SEMICOLON)
-        return;
+      if (previous().type == SEMICOLON) return;
       switch (peek().type) {
-      case CLASS:
-      case FUN:
-      case VAR:
-      case FOR:
-      case IF:
-      case WHILE:
-      case RETURN:
-        return;
+        case CLASS:
+        case FUN:
+        case VAR:
+        case FOR:
+        case IF:
+        case WHILE:
+        case RETURN:
+          return;
       }
       advance();
     }
